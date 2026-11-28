@@ -6,15 +6,18 @@ type DashboardStatusChartProps = {
   rows: DashboardStatusRow[];
   emptyTitle: string;
   emptyDescription: string;
+  headingId?: string;
+  headingLabel?: string;
+  heading?: string;
 };
 
-export function DashboardStatusChart({ rows, emptyTitle, emptyDescription }: DashboardStatusChartProps) {
+export function DashboardStatusChart({ rows, emptyTitle, emptyDescription, headingId = "booking-status-heading", headingLabel = "BOOKING ACTIVITY", heading = "Requests by status" }: DashboardStatusChartProps) {
   const total = rows.reduce((sum, row) => sum + row.count, 0);
   const highestCount = Math.max(1, ...rows.map((row) => row.count));
 
   return (
-    <section className="mt-10" aria-labelledby="booking-status-heading">
-      <SectionHeading id="booking-status-heading" label="BOOKING ACTIVITY">Requests by status</SectionHeading>
+    <section className="mt-10" aria-labelledby={headingId}>
+      <SectionHeading id={headingId} label={headingLabel}>{heading}</SectionHeading>
       <div className="mt-5 rounded-xl border border-border bg-card p-5 text-card-foreground sm:p-7">
         {total === 0 ? (
           <div className="py-6 text-center">
