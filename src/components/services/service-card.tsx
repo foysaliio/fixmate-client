@@ -17,7 +17,7 @@ export type Service = {
   location?: string;
   basePrice?: number;
   technicianName?: string;
-  technician?: { name?: string; fullName?: string };
+  technician?: { name?: string; fullName?: string; image?: string | null; area?: string | null; bio?: string | null } | null;
   imageUrl?: string;
   thumbnailUrl?: string;
   image?: ServiceImage;

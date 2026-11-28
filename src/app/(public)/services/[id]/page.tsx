@@ -1,9 +1,10 @@
-import { Clock3, MapPin, UserRound, Wrench } from "lucide-react";
+import { Clock3, MapPin, Wrench } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Service } from "@/components/services/service-card";
 import { RequestRepair } from "@/components/services/request-repair";
+import { TechnicianCard } from "@/components/services/technician-card";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { getAuthSession } from "@/lib/server-auth";
 
@@ -41,11 +42,6 @@ export default async function ServiceDetailsPage({
     getImageUrl(service.image) ||
     getImageUrl(service.images?.[0]);
   const area = service.area || service.serviceArea || service.location || "Area not specified";
-  const technician =
-    service.technicianName ||
-    service.technician?.name ||
-    service.technician?.fullName ||
-    "To be assigned";
   const price =
     typeof service.basePrice === "number" && Number.isFinite(service.basePrice)
       ? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(service.basePrice)
@@ -93,6 +89,8 @@ export default async function ServiceDetailsPage({
                 {service.description || "A description is not available yet."}
               </p>
             </section>
+
+            <TechnicianCard technician={service.technician} />
           </div>
 
           <aside className="rounded-xl border border-border bg-card p-5 text-card-foreground sm:p-6">
@@ -123,13 +121,6 @@ export default async function ServiceDetailsPage({
                 <div>
                   <dt className="text-sm text-muted-foreground">Area</dt>
                   <dd className="mt-1 text-sm font-medium">{area}</dd>
-                </div>
-              </div>
-              <div className="flex items-start gap-3 pt-4">
-                <UserRound aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" />
-                <div>
-                  <dt className="text-sm text-muted-foreground">Technician</dt>
-                  <dd className="mt-1 text-sm font-medium">{technician}</dd>
                 </div>
               </div>
             </dl>
