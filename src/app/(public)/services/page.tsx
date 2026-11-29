@@ -1,5 +1,6 @@
 import { Search } from "lucide-react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ServiceCard, type Service } from "@/components/services/service-card";
 import { Button } from "@/components/ui/button";
 import { SectionHeading } from "@/components/ui/section-heading";
@@ -16,9 +17,22 @@ const categories = [
   "Electrical",
 ];
 const serviceModes = ["Home Visit", "Workshop"];
+const pageSize = 9;
 
 function singleValue(value: string | string[] | undefined) {
   return typeof value === "string" ? value : "";
+}
+
+function pageNumbers(current: number, total: number) {
+  const numbers = [...new Set([1, total, current - 2, current - 1, current, current + 1, current + 2])]
+    .filter((number) => number >= 1 && number <= total)
+    .sort((a, b) => a - b);
+  const result: Array<number | string> = [];
+  for (const [index, number] of numbers.entries()) {
+    if (index > 0 && number - numbers[index - 1] > 1) result.push(`gap-before-${number}`);
+    result.push(number);
+  }
+  return result;
 }
 
 async function getServices(filters: {
@@ -26,7 +40,8 @@ async function getServices(filters: {
   category: string;
   serviceMode: string;
   sort: string;
-}): Promise<Service[] | null> {
+  page: number;
+}): Promise<{ services: Service[]; totalCount: number } | null> {
   if (!process.env.API_BASE_URL) return null;
 
   try {
@@ -35,12 +50,17 @@ async function getServices(filters: {
     if (filters.category) url.searchParams.set("category", filters.category);
     if (filters.serviceMode) url.searchParams.set("serviceMode", filters.serviceMode);
     url.searchParams.set("sort", filters.sort);
+    url.searchParams.set("page", String(filters.page));
 
     const response = await fetch(url, { cache: "no-store" });
     if (!response.ok) return null;
 
+    const totalHeader = response.headers.get("X-Total-Count");
+    const totalCount = totalHeader === null ? NaN : Number(totalHeader);
     const data: unknown = await response.json();
-    return Array.isArray(data) ? (data as Service[]) : null;
+    return Array.isArray(data) && Number.isSafeInteger(totalCount) && totalCount >= 0
+      ? { services: data as Service[], totalCount }
+      : null;
   } catch {
     return null;
   }
@@ -55,8 +75,22 @@ export default async function ServicesPage({ searchParams }: { searchParams: Sea
   const sort = ["newest", "price-asc", "price-desc"].includes(requestedSort)
     ? requestedSort
     : "newest";
-  const services = await getServices({ search, category, serviceMode, sort });
-  const hasFilters = Boolean(search || category || serviceMode || requestedSort);
+  const requestedPage = singleValue(params.page);
+  const parsedPage = Number(requestedPage);
+  const page = /^[1-9]\d*$/.test(requestedPage) && Number.isSafeInteger(parsedPage) ? parsedPage : 1;
+  const result = await getServices({ search, category, serviceMode, sort, page });
+  const totalPages = result ? Math.max(1, Math.ceil(result.totalCount / pageSize)) : 1;
+  const pageHref = (target: number) => {
+    const query = new URLSearchParams();
+    if (search) query.set("search", search);
+    if (category) query.set("category", category);
+    if (serviceMode) query.set("serviceMode", serviceMode);
+    query.set("sort", sort);
+    query.set("page", String(target));
+    return `/services?${query.toString()}`;
+  };
+  if (result && result.totalCount > 0 && page > totalPages) redirect(pageHref(totalPages));
+  const hasFilters = Boolean(search || category || serviceMode || (requestedSort && sort !== "newest"));
 
   return (
     <main className="bg-background py-16 text-foreground sm:py-20 lg:py-24">
@@ -132,12 +166,12 @@ export default async function ServicesPage({ searchParams }: { searchParams: Sea
         </form>
 
         <section aria-label="Service results" className="mt-12">
-          {services === null ? (
+          {result === null ? (
             <div role="alert" className="rounded-xl border border-border bg-card p-8 text-card-foreground">
               <h2 className="text-xl font-semibold">Unable to load services</h2>
               <p className="mt-2 text-sm text-muted-foreground">Please try again in a moment.</p>
             </div>
-          ) : services.length === 0 ? (
+          ) : result.services.length === 0 ? (
             <div className="rounded-xl border border-border bg-card p-8 text-card-foreground">
               <h2 className="text-xl font-semibold">No services found</h2>
               <p className="mt-2 text-sm text-muted-foreground">Try another search or change your filters.</p>
@@ -145,11 +179,32 @@ export default async function ServicesPage({ searchParams }: { searchParams: Sea
           ) : (
             <>
               <p className="mb-5 text-sm text-muted-foreground">
-                {services.length} {services.length === 1 ? "service" : "services"} found
+                Showing {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, result.totalCount)} of {result.totalCount} {result.totalCount === 1 ? "service" : "services"}
               </p>
               <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-5">
-                {services.map((service) => <ServiceCard key={service._id} service={service} />)}
+                {result.services.map((service) => <ServiceCard key={service._id} service={service} />)}
               </ul>
+              {totalPages > 1 && (
+                <nav id="service-pagination" aria-label="Service pages" className="mt-10 flex flex-wrap items-center justify-center gap-2">
+                  {page > 1 ? (
+                    <Button render={<Link href={pageHref(page - 1)} />} nativeButton={false} variant="outline" className="px-4">Previous</Button>
+                  ) : <Button type="button" variant="outline" disabled className="px-4">Previous</Button>}
+                  {pageNumbers(page, totalPages).map((number) => typeof number === "number" ? (
+                    <Button
+                      key={number}
+                      render={<Link href={pageHref(number)} aria-current={number === page ? "page" : undefined} />}
+                      nativeButton={false}
+                      variant={number === page ? "default" : "outline"}
+                      className="size-11 p-0"
+                    >
+                      {number}
+                    </Button>
+                  ) : <span key={number} aria-hidden="true" className="px-1 text-muted-foreground">…</span>)}
+                  {page < totalPages ? (
+                    <Button render={<Link href={pageHref(page + 1)} />} nativeButton={false} variant="outline" className="px-4">Next</Button>
+                  ) : <Button type="button" variant="outline" disabled className="px-4">Next</Button>}
+                </nav>
+              )}
             </>
           )}
         </section>
