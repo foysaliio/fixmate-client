@@ -5,7 +5,6 @@ import {
 	LogOut,
 	Menu,
 	UserRound,
-	Wrench,
 	X,
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -15,6 +14,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { FixMateLogo } from "@/components/layout/fixmate-logo";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 import { dashboardPathForRole } from "@/lib/auth-roles";
@@ -240,24 +240,7 @@ export function Navbar() {
 				className="mx-auto max-w-6xl px-5 sm:px-8"
 			>
 				<div className="flex min-h-18 items-center justify-between gap-3">
-					<Link
-						href="/"
-						aria-label="FixMate home"
-						className="inline-flex w-fit items-center gap-2 rounded-sm font-heading text-[1.35rem] font-bold leading-none tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-						onClick={closeMenu}
-					>
-						<span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-primary/30 bg-primary/10">
-							<Wrench
-								aria-hidden="true"
-								className="size-5 text-primary"
-								strokeWidth={2.3}
-							/>
-						</span>
-						<span>
-							<span className="text-primary">Fix</span>
-							<span className="text-foreground">Mate</span>
-						</span>
-					</Link>
+					<FixMateLogo onClick={closeMenu} />
 
 					<div className="hidden items-center gap-1 lg:flex">
 						{mainLinks.map(({ href, label }) => (
