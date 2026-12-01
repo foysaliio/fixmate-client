@@ -10,6 +10,7 @@ export type CustomerBooking = {
   finalAmount?: number;
   status?: string;
   paymentStatus?: string;
+  statusHistory?: { status: string; changedAt: string }[];
 };
 
 export async function getMyBookings(): Promise<CustomerBooking[] | null> {

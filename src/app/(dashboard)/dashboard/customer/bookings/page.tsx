@@ -7,6 +7,7 @@ import { PayNowButton } from "@/components/dashboard/pay-now-button";
 import { Button } from "@/components/ui/button";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { dashboardPathForRole } from "@/lib/auth-roles";
+import { bookingProgress } from "@/lib/booking-progress";
 import { type CustomerBooking as Booking, getMyBookings } from "@/lib/customer-bookings";
 import { getAuthSession } from "@/lib/server-auth";
 
@@ -32,6 +33,25 @@ function StatusBadge({ value }: { value?: string }) {
     <span className="inline-flex rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground">
       {statusLabel(value)}
     </span>
+  );
+}
+
+function BookingProgress({ booking }: { booking: Booking }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-xs">
+      <span className="sr-only">Booking progress:</span>
+      {bookingProgress(booking).map((step, index) => (
+        <div key={step.status} className="flex items-center gap-2">
+          {index > 0 && <span aria-hidden="true" className="text-muted-foreground">→</span>}
+          <span
+            className={`rounded-full px-3 py-1 font-medium ${step.current ? "bg-primary text-primary-foreground" : step.reached ? "bg-secondary text-secondary-foreground" : "bg-muted text-muted-foreground"}`}
+            title={step.changedAt ? new Date(step.changedAt).toLocaleString("en-BD") : undefined}
+          >
+            {statusLabel(step.status)}
+          </span>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -102,12 +122,13 @@ export default async function MyBookingsPage() {
                     <div><dt className="text-muted-foreground">Booking status</dt><dd className="mt-1"><BookingStatus id={booking._id} status={booking.status} serviceTitle={booking.serviceTitle} /></dd></div>
                     <div><dt className="text-muted-foreground">Payment status</dt><dd className="mt-1"><PaymentStatus booking={booking} /></dd></div>
                   </dl>
+                  <div className="mt-5 border-t border-border pt-4"><BookingProgress booking={booking} /></div>
                 </li>
               ))}
             </ul>
 
             <div className="mt-8 hidden overflow-x-auto rounded-xl border border-border bg-card text-card-foreground lg:block">
-              <table className="w-full min-w-[900px] border-collapse text-left text-sm">
+              <table className="w-full min-w-[1200px] border-collapse text-left text-sm">
                 <thead className="bg-muted/60 text-muted-foreground">
                   <tr>
                     <th scope="col" className="px-5 py-4 font-medium">Service</th>
@@ -117,6 +138,7 @@ export default async function MyBookingsPage() {
                     <th scope="col" className="px-4 py-4 font-medium">Final amount</th>
                     <th scope="col" className="px-4 py-4 font-medium">Booking status</th>
                     <th scope="col" className="px-5 py-4 font-medium">Payment status</th>
+                    <th scope="col" className="px-5 py-4 font-medium">Progress</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -129,6 +151,7 @@ export default async function MyBookingsPage() {
                       <td className="whitespace-nowrap px-4 py-4">{money(booking.finalAmount)}</td>
                       <td className="px-4 py-4"><BookingStatus id={booking._id} status={booking.status} serviceTitle={booking.serviceTitle} /></td>
                       <td className="px-5 py-4"><PaymentStatus booking={booking} /></td>
+                      <td className="min-w-80 px-5 py-4"><BookingProgress booking={booking} /></td>
                     </tr>
                   ))}
                 </tbody>
