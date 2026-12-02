@@ -1,13 +1,7 @@
 "use client";
 
-import {
-	LayoutDashboard,
-	LogOut,
-	Menu,
-	UserRound,
-	X,
-} from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { LayoutDashboard, LogOut, UserRound } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -15,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { FixMateLogo } from "@/components/layout/fixmate-logo";
+import { MobileMenuDialog } from "@/components/layout/mobile-menu-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 import { dashboardPathForRole } from "@/lib/auth-roles";
@@ -61,39 +56,28 @@ export function Navbar() {
 				image?: string | null;
 		  })
 		| undefined;
+	const displayName = user?.name?.trim() || user?.email || "FixMate User";
 	const [menuOpen, setMenuOpen] = useState(false);
 	const [accountOpen, setAccountOpen] = useState(false);
 	const [signingOut, setSigningOut] = useState(false);
 	const desktopAccountRef = useRef<HTMLDivElement>(null);
-	const mobileAccountRef = useRef<HTMLDivElement>(null);
 
 	useEffect(() => {
-		if (!menuOpen && !accountOpen) return;
+		if (!accountOpen) return;
 
 		const closeOnEscape = (event: KeyboardEvent) => {
 			if (event.key === "Escape") {
-				setMenuOpen(false);
 				setAccountOpen(false);
-				if (accountOpen) {
-					const account = window.matchMedia("(min-width: 64rem)").matches
-						? desktopAccountRef
-						: mobileAccountRef;
-					account.current
-						?.querySelector<HTMLButtonElement>("[data-account-trigger]")
-						?.focus();
-				} else {
-					document
-						.querySelector<HTMLButtonElement>("[data-menu-trigger]")
-						?.focus();
-				}
+				desktopAccountRef.current
+					?.querySelector<HTMLButtonElement>("[data-account-trigger]")
+					?.focus();
 			}
 		};
 
 		const closeAccountOnOutsideClick = (event: PointerEvent) => {
 			if (
 				accountOpen &&
-				!desktopAccountRef.current?.contains(event.target as Node) &&
-				!mobileAccountRef.current?.contains(event.target as Node)
+				!desktopAccountRef.current?.contains(event.target as Node)
 			)
 				setAccountOpen(false);
 		};
@@ -104,7 +88,7 @@ export function Navbar() {
 			document.removeEventListener("keydown", closeOnEscape);
 			document.removeEventListener("pointerdown", closeAccountOnOutsideClick);
 		};
-	}, [menuOpen, accountOpen]);
+	}, [accountOpen]);
 
 	const closeMenu = () => {
 		setMenuOpen(false);
@@ -129,7 +113,6 @@ export function Navbar() {
 		}
 	};
 	const press = reducedMotion ? undefined : { scale: 0.97 };
-	const iconDuration = reducedMotion ? 0 : 0.18;
 
 	const linkClassName = (href: string) =>
 		cn(
@@ -148,15 +131,11 @@ export function Navbar() {
 				"ring-2 ring-ring ring-offset-2 ring-offset-background",
 		);
 
-	const accountMenu = (mobile: boolean) => {
+	const accountMenu = () => {
 		if (!user) return null;
-		const displayName = user.name?.trim() || user.email || "FixMate User";
 		const dashboardHref = dashboardPathForRole(user.role);
 		return (
-			<div
-				ref={mobile ? mobileAccountRef : desktopAccountRef}
-				className="relative"
-			>
+			<div ref={desktopAccountRef} className="relative flex items-center">
 				<Button
 					type="button"
 					variant="outline"
@@ -164,9 +143,7 @@ export function Navbar() {
 					data-account-trigger
 					aria-label={`Account menu for ${displayName}`}
 					aria-expanded={accountOpen}
-					aria-controls={
-						mobile ? "mobile-account-menu" : "desktop-account-menu"
-					}
+					aria-controls="desktop-account-menu"
 					className="size-11 min-h-11 overflow-hidden rounded-full p-0 shadow-none"
 					onClick={() => {
 						setMenuOpen(false);
@@ -180,12 +157,12 @@ export function Navbar() {
 							width={44}
 							height={44}
 							unoptimized
-							className="size-full object-cover"
+							className="size-full rounded-full object-cover"
 						/>
 					) : (
 						<span
 							aria-hidden="true"
-							className="grid size-full place-items-center bg-primary/10 text-sm font-semibold text-primary"
+							className="grid size-full place-items-center rounded-full bg-primary/10 text-sm font-semibold text-primary"
 						>
 							{initialsFor(displayName)}
 						</span>
@@ -193,7 +170,7 @@ export function Navbar() {
 				</Button>
 				{accountOpen && (
 					<div
-						id={mobile ? "mobile-account-menu" : "desktop-account-menu"}
+						id="desktop-account-menu"
 						className="absolute right-0 top-full z-50 mt-2 w-64 rounded-xl border border-border bg-card p-2 text-card-foreground shadow-lg"
 					>
 						<div className="border-b border-border px-3 py-2.5">
@@ -239,7 +216,7 @@ export function Navbar() {
 				aria-label="Main navigation"
 				className="mx-auto max-w-6xl px-5 sm:px-8"
 			>
-				<div className="flex min-h-18 items-center justify-between gap-3">
+				<div className="grid min-h-18 grid-cols-[1fr_auto] items-center gap-3 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
 					<FixMateLogo onClick={closeMenu} />
 
 					<div className="hidden items-center gap-1 lg:flex">
@@ -255,11 +232,11 @@ export function Navbar() {
 						))}
 					</div>
 
-					<div className="hidden items-center gap-2 lg:flex">
+					<div className="hidden items-center justify-self-end gap-2 lg:flex">
 						{isPending ? (
 							<span aria-hidden="true" className="h-11 w-[14.5rem]" />
 						) : user ? (
-							accountMenu(false)
+							accountMenu()
 						) : (
 							<>
 								<MotionLink
@@ -287,93 +264,117 @@ export function Navbar() {
 						<ThemeToggle />
 					</div>
 
-					<div className="flex items-center gap-1.5 lg:hidden">
+					<div className="flex items-center justify-self-end gap-1.5 lg:hidden">
 						<ThemeToggle />
-						{!isPending && user && accountMenu(true)}
-						<Button
-							type="button"
-							variant="outline"
-							size="icon"
-							data-menu-trigger
-							aria-label={menuOpen ? "Close menu" : "Open menu"}
-							aria-controls="mobile-navigation"
-							aria-expanded={menuOpen}
-							className="size-11 min-h-11 rounded-full p-0 shadow-none motion-reduce:transition-none"
-							render={
-								<motion.button
-									whileTap={reducedMotion ? undefined : { scale: 0.94 }}
-								/>
-							}
-							onClick={() => {
-								setAccountOpen(false);
-								setMenuOpen((open) => !open);
-							}}
+						<MobileMenuDialog
+							id="mobile-navigation"
+							label="navigation menu"
+							open={menuOpen}
+							onOpenChange={setMenuOpen}
 						>
-							<span aria-hidden="true" className="relative size-[22px]">
-								<AnimatePresence mode="wait" initial={false}>
-									<motion.span
-										key={menuOpen ? "close" : "menu"}
-										initial={{ opacity: 0, rotate: reducedMotion ? 0 : -45 }}
-										animate={{ opacity: 1, rotate: 0 }}
-										exit={{ opacity: 0, rotate: reducedMotion ? 0 : 45 }}
-										transition={{ duration: iconDuration }}
-										className="absolute inset-0 grid place-items-center"
-									>
-										{menuOpen ? (
-											<X className="size-[22px]" />
+							<div className="flex flex-col gap-1">
+								{!isPending && user && (
+									<div className="mb-2 flex items-center gap-3 border-b border-border px-3 pb-3">
+										{user.image ? (
+											<Image
+												src={user.image}
+												alt=""
+												width={32}
+												height={32}
+												unoptimized
+												className="size-8 shrink-0 rounded-full object-cover"
+											/>
 										) : (
-											<Menu className="size-[22px]" />
+											<span
+												aria-hidden="true"
+												className="grid size-8 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary"
+											>
+												{initialsFor(displayName)}
+											</span>
 										)}
-									</motion.span>
-								</AnimatePresence>
-							</span>
-						</Button>
-					</div>
-				</div>
-
-				<div
-					id="mobile-navigation"
-					hidden={!menuOpen}
-					className="border-t border-border py-4 lg:hidden"
-				>
-					<div className="flex flex-col gap-1">
-						{mainLinks.map(({ href, label }) => (
-							<Link
-								key={href}
-								href={href}
-								aria-current={isActive(pathname, href) ? "page" : undefined}
-								className={cn(linkClassName(href), "px-4 py-3")}
-								onClick={closeMenu}
-							>
-								{label}
-							</Link>
-						))}
-						{!isPending && !user && (
-							<div className="mt-3 grid grid-cols-2 gap-3 border-t border-border pt-4">
-								<MotionLink
-									href="/sign-in"
-									aria-current={
-										isActive(pathname, "/sign-in") ? "page" : undefined
-									}
-									className={authClassName("/sign-in", true)}
-									whileTap={press}
-									onClick={closeMenu}
-								>
-									Sign In
-								</MotionLink>
-								<MotionLink
-									href="/sign-up"
-									aria-current={
-										isActive(pathname, "/sign-up") ? "page" : undefined
-									}
-									className={authClassName("/sign-up", true)}
-									whileTap={press}
-									onClick={closeMenu}
-								>
-									Sign Up
-								</MotionLink>
+										<div className="min-w-0">
+											<p className="truncate text-sm font-semibold">
+												{displayName}
+											</p>
+											<p className="text-xs text-muted-foreground">
+												{roleLabel(user.role)}
+											</p>
+										</div>
+									</div>
+								)}
+								{mainLinks.map(({ href, label }) => (
+									<Link
+										key={href}
+										href={href}
+										aria-current={isActive(pathname, href) ? "page" : undefined}
+										className={cn(
+											linkClassName(href),
+											"flex h-11 items-center px-3",
+										)}
+										onClick={closeMenu}
+									>
+										{label}
+									</Link>
+								))}
+								{!isPending && user && (
+									<>
+										<Link
+											href={dashboardPathForRole(user.role)}
+											onClick={closeMenu}
+											className="flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+										>
+											<LayoutDashboard aria-hidden="true" className="size-4" />
+											Dashboard
+										</Link>
+										<Link
+											href="/dashboard/profile"
+											onClick={closeMenu}
+											className="flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+										>
+											<UserRound aria-hidden="true" className="size-4" />
+											Update Profile
+										</Link>
+										<div className="mt-2 border-t border-border pt-2">
+											<button
+												type="button"
+												disabled={signingOut}
+												onClick={signOut}
+												className="flex h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+											>
+												<LogOut aria-hidden="true" className="size-4" />
+												{signingOut ? "Signing out…" : "Sign Out"}
+											</button>
+										</div>
+									</>
+								)}
+								{!isPending && !user && (
+									<div className="mt-2 grid grid-cols-2 gap-2 border-t border-border pt-2">
+										<MotionLink
+											href="/sign-in"
+											aria-current={
+												isActive(pathname, "/sign-in") ? "page" : undefined
+											}
+											className={authClassName("/sign-in", true)}
+											whileTap={press}
+											onClick={closeMenu}
+										>
+											Sign In
+										</MotionLink>
+										<MotionLink
+											href="/sign-up"
+											aria-current={
+												isActive(pathname, "/sign-up") ? "page" : undefined
+											}
+											className={authClassName("/sign-up", true)}
+											whileTap={press}
+											onClick={closeMenu}
+										>
+											Sign Up
+										</MotionLink>
+									</div>
+								)}
 							</div>
-						)}
+						</MobileMenuDialog>
 					</div>
 				</div>
 			</nav>
