@@ -21,7 +21,7 @@ export function AdminOverview({
       <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
         <div className="max-w-3xl [&_h1]:text-[30px] [&_h1]:leading-tight lg:[&_h1]:text-[36px]">
           <SectionHeading label="ADMIN DASHBOARD" level="h1">FixMate admin dashboard</SectionHeading>
-          <p className="mt-5 text-base text-muted-foreground">Review services and oversee the FixMate Platform.</p>
+          <p className="mt-5 text-base text-muted-foreground">Review services and oversee the Fixmate Platform.</p>
         </div>
 
         {stats === null ? (
