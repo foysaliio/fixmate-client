@@ -154,7 +154,7 @@ export function RequestActions({ booking }: { booking: BookingSummary }) {
                 Confirm the final amount for {booking.serviceTitle || "this service"}.
               </AlertDialog.Description>
               <form onSubmit={completeBooking} className="mt-5">
-                <label htmlFor={amountId} className="mb-2 block text-sm font-medium">Final amount (BDT)</label>
+                <label htmlFor={amountId} className="mb-2 block text-sm font-medium">Final Amount (BDT)</label>
                 <Input
                   id={amountId}
                   type="number"
