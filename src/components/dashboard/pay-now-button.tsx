@@ -44,5 +44,5 @@ export function PayNowButton({ bookingId }: { bookingId: string }) {
     }
   }
 
-  return <Button type="button" size="sm" disabled={busy} onClick={checkout}>{busy ? "Redirecting..." : "Pay Now"}</Button>;
+  return <Button type="button" size="sm" disabled={busy} onClick={checkout}>{busy ? "Redirecting.." : "Pay Now"}</Button>;
 }
