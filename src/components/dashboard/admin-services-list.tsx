@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { SectionHeading } from "@/components/ui/section-heading";
 
-export type ApprovalFilter = "pending" | "approved" | "rejected" | "all";
+export type ApprovalFilter = "pending" | "approve" | "rejected" | "all";
 export type AdminService = {
 	_id: string;
 	title: string;
