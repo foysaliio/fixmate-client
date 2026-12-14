@@ -42,7 +42,7 @@ export function BookingStatus({ id, status, serviceTitle }: { id: string; status
 
       setCurrentStatus("cancelled");
       setDialogOpen(false);
-      toast.success("Booking cancelled.");
+      toast.success("Booking cancelled..");
       router.refresh();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not cancel this booking.");
